@@ -2,13 +2,16 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage, type Person } from "./storage";
 import session from "express-session";
-import MemoryStore from "memorystore";
+import connectPgSimple from 'connect-pg-simple';
 import passport from "passport";
 import { Strategy as LocalStrategy } from "passport-local";
 import { log } from "./vite";
 import { fileURLToPath } from "url";
 import path from "path";
-import { randomUUID } from "crypto";
+import pg from 'pg';
+
+const { Pool } = pg;
+
 
 // Get __dirname equivalent for ES modules
 const __filename = fileURLToPath(import.meta.url);
@@ -16,9 +19,16 @@ const __dirname = path.dirname(__filename);
 
 // --- Session and Passport Setup ---
 
-const MemStore = MemoryStore(session);
-const sessionStore = new MemStore({
-  checkPeriod: 86400000, // prune expired entries every 24h
+const pgPool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: {
+    rejectUnauthorized: false
+  }
+});
+
+const sessionStore = new (connectPgSimple(session))({
+    pool: pgPool,
+    createTableIfMissing: true,
 });
 
 // A simple function to check if the user is authenticated
