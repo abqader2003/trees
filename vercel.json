@@ -6,8 +6,7 @@
       "use": "@vercel/node",
       "config": {
         "includeFiles": [
-          "dist/public/**",
-          "server/data.json" 
+          "dist/public/**"
         ]
       }
     }
