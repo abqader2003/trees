@@ -36,35 +36,24 @@ app.use((req, res, next) => {
   next();
 });
 
+let serverPromise: Promise<any>;
 
-(async () => {
-  const server = await registerRoutes(app);
+if (process.env.NODE_ENV === 'development') {
+    serverPromise = (async () => {
+        const server = await registerRoutes(app);
+        await setupVite(app, server);
+        const port = parseInt(process.env.PORT || '5000', 10);
+        server.listen({ port, host: '0.0.0.0', reusePort: true }, () => {
+            log(`serving on port ${port}`);
+        });
+        return app;
+    })();
+} else {
+    serverPromise = (async () => {
+        await registerRoutes(app);
+        serveStatic(app);
+        return app;
+    })();
+}
 
-  // ... (Error handling middleware remains the same) ...
-
-  // importantly only setup vite in development and after
-  // setting up all the other routes so the catch-all route
-  // doesn't interfere with the other routes
-  if (app.get("env") === "development") {
-    await setupVite(app, server);
-  } else {
-    // في الإنتاج (Vercel)، يتم خدمة الملفات الثابتة
-    serveStatic(app);
-  }
-
-  // ALWAYS serve the app on the port specified in the environment variable PORT
-  // Other ports are firewalled. Default to 5000 if not specified.
-  // this serves both the API and the client.
-  // It is the only port that is not firewalled.
-  const port = parseInt(process.env.PORT || '5000', 10);
-  
-  // استخدام 0.0.0.0 للاستماع على جميع الواجهات في Serverless Environment
-  // وإزالة reusePort إذا لم يكن ضرورياً، لكن إبقاؤه آمن
-  server.listen({
-    port,
-    host: "0.0.0.0", 
-    reusePort: true, // يمكن إزالته، لكن نتركه احتياطاً
-  }, () => {
-    log(`serving on port ${port}`);
-  });
-})();
+export default await serverPromise;
